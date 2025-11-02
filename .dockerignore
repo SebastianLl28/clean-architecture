@@ -1,0 +1,10 @@
+.git
+.gitignore
+target
+build
+.gradle
+.mvn
+node_modules
+*.iml
+.idea
+.DS_Store

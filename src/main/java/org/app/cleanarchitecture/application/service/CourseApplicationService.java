@@ -1,0 +1,64 @@
+package org.app.cleanarchitecture.application.service;
+
+import org.app.cleanarchitecture.application.dto.command.CreateCourseCommand;
+import org.app.cleanarchitecture.application.dto.response.CourseResponse;
+import org.app.cleanarchitecture.application.mapper.CourseMapper;
+import org.app.cleanarchitecture.application.port.in.CreateCourseUseCase;
+import org.app.cleanarchitecture.application.port.in.GetAllCourseUseCase;
+import org.app.cleanarchitecture.domain.model.Course;
+import org.app.cleanarchitecture.domain.model.Student;
+import org.app.cleanarchitecture.domain.model.valueobjects.CareerID;
+import org.app.cleanarchitecture.domain.model.valueobjects.CourseCode;
+import org.app.cleanarchitecture.domain.model.valueobjects.Credits;
+import org.app.cleanarchitecture.domain.model.valueobjects.SemesterLevel;
+import org.app.cleanarchitecture.domain.repository.CourseRepository;
+import org.app.cleanarchitecture.domain.repository.StudentRepository;
+import org.springframework.stereotype.Service;
+
+import java.time.Clock;
+import java.util.List;
+
+/**
+ * @author Alonso
+ */
+@Service
+public class CourseApplicationService implements GetAllCourseUseCase, CreateCourseUseCase {
+
+  private final CourseRepository courseRepository;
+  private final CourseMapper courseMapper;
+  private final Clock clock;
+  private final StudentRepository studentRepository;
+
+  public CourseApplicationService(CourseRepository courseRepository, CourseMapper courseMapper, Clock clock, StudentRepository studentRepository) {
+    this.courseRepository = courseRepository;
+    this.courseMapper = courseMapper;
+    this.clock = clock;
+    this.studentRepository = studentRepository;
+  }
+
+  @Override
+  public List<CourseResponse> findAll() {
+    List<Course> courseList = courseRepository.findAll();
+
+    return courseList.stream()
+        .map(course -> {
+          List<Student> enrolledStudents = studentRepository.findAllByCourseId
+          (course.getId().getValue());
+          return courseMapper.toResponse(course, enrolledStudents);
+        })
+        .toList();
+  }
+
+  @Override
+  public CourseResponse createCourse(CreateCourseCommand createCourseCommand) {
+    CareerID careerID = new CareerID(createCourseCommand.getCareerId());
+    CourseCode courseCode = new CourseCode(createCourseCommand.getCode());
+    Credits credits = new Credits(createCourseCommand.getCredits());
+    SemesterLevel semesterLevel = new SemesterLevel(createCourseCommand.getSemesterLevel());
+
+    Course course = Course.create(careerID, courseCode, createCourseCommand.getName(), createCourseCommand.getDescription(), credits, semesterLevel, clock);
+
+    Course savedCourse = courseRepository.save(course);
+    return courseMapper.toResponse(savedCourse, List.of());
+  }
+}
